@@ -1,0 +1,24 @@
+# Raw CIC datasets and large cached models
+*.csv
+*.pcap
+*.joblib
+*.pkl
+*.zip
+data/
+datasets/
+
+# Jupyter and Colab checkpoints
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
