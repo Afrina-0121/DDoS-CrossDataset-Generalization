@@ -7,8 +7,7 @@
 Reproducible Google Colab pipeline, statistical diagnostics, and publication-ready figure exports accompanying the research paper:
 
 > **Beyond High Accuracy: Cross-Dataset Generalization and Domain Adaptation for Robust DDoS Attack Detection**  
-> Afrina M, Mamtha K, and Rishi Kesav A  
-> Department of Information Technology, Perunthalaivar Kamarajar Institute of Engineering and Technology (PKIET), Karaikal, Puducherry, India
+> Afrina M, Mamtha K, Rishi Kesav A and Karthik N
 
 ```bash
 git clone https://github.com/Afrina-0121/DDoS-CrossDataset-Generalization.git
