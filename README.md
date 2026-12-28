@@ -1,98 +1,103 @@
-# Beyond High Accuracy: Cross-Dataset Generalization and Domain Adaptation for Robust DDoS Attack Detection
+# DDoS-CrossDataset-Generalization
 
-**Authors:** Afrina M, Mamtha K, Rishi Kesav A  
-**Affiliation:** Department of Information Technology, Perunthalaivar Kamarajar Institute of Engineering and Technology, Karaikal, Puducherry, India  
-**Repository:** `DDoS-CrossDataset-Generalization`
+[![Repository](https://img.shields.io/badge/GitHub-DDoS--CrossDataset--Generalization-blue)](https://github.com/Afrina-0121/DDoS-CrossDataset-Generalization)
+[![Environment](https://img.shields.io/badge/Runtime-Google%20Colab%20%7C%20Python%203.13-informational)](https://colab.research.google.com/)
+[![Scope](https://img.shields.io/badge/Scope-Cross--Dataset%20%7C%20CORAL%20%7C%20TreeSHAP-success)](#overview)
+
+Reproducible Google Colab pipeline, statistical diagnostics, and publication-ready figure exports accompanying the research paper:
+
+> **Beyond High Accuracy: Cross-Dataset Generalization and Domain Adaptation for Robust DDoS Attack Detection**  
+> Afrina M, Mamtha K, and Rishi Kesav A  
+> Department of Information Technology, Perunthalaivar Kamarajar Institute of Engineering and Technology (PKIET), Karaikal, Puducherry, India
+
+```bash
+git clone https://github.com/Afrina-0121/DDoS-CrossDataset-Generalization.git
+```
 
 ---
 
 ## Overview
 
-Tree-based machine learning models frequently achieve ~99% accuracy on in-distribution DDoS benchmarks, yet fail sharply when evaluated on independently collected network traffic datasets. Rather than proposing a novel classifier, this study investigates **why** that collapse occurs and evaluates how far unsupervised domain adaptation can recover performance.
+This repository implements an empirical and diagnostic evaluation framework for binary DDoS detection across three flow-based intrusion datasets (**CIC-DDoS2019**, **CSE-CIC-IDS2018**, and **CICIDS2017**). Using **27 common statistical flow features** (excluding payload/DPI attributes) and leak-free preprocessing fitted strictly on the source training fold, the pipeline evaluates:
 
-The pipeline frames **binary intrusion detection** (`0` = Benign, `1` = DoS/DDoS) across three public Canadian Institute for Cybersecurity (CIC) datasets:
-- **Training & Internal Validation:** `CIC-DDoS2019`
-- **External Cross-Dataset Evaluation:** `CSE-CIC-IDS2018` and `CICIDS2017`
+1. **Five Classifiers:** Random Forest (RF), XGBoost, LightGBM, an unweighted soft-voting **Hybrid (RF+XGB)** ensemble, and a non-tree **Multi-Layer Perceptron (MLP)** baseline.
+2. **Multi-Attack Generalisation & Subcategory Breakdown:** Stratified multi-attack sampling across 13 CSV files paired with per-attack recall/TNR diagnostics.
+3. **3×3 Bidirectional & Forward-Time Transfer:** Full ordered train–test evaluation across all nine dataset pairs to distinguish cross-dataset domain shift from temporal concept drift.
+4. **Effect-Size-Aware Statistical Testing:** Holm-Bonferroni-corrected McNemar tests paired with accuracy deltas (ΔAcc), Cohen's g, odds ratios (b/c), recall, FPR, and MCC.
+5. **Unsupervised CORAL & Three-Tier Threshold Audit:** Covariance alignment benchmarked across Tier 1 (Label-Free, including a 2-component Gaussian Mixture Model midpoint), Tier 2 (Source-Domain-Only), and Tier 3 (Post-Hoc Target-Label Upper Bounds).
+6. **Feature-Shift & Sensitivity Diagnostics:** Pre-cleaning data-quality audits, raw/cleaned/99.9%-clipped outlier sensitivity, two-sample Kolmogorov-Smirnov (KS) shift with medians, XGBoost `TreeExplainer` SHAP shift, timing-feature ablation, and controlled quantile perturbation.
 
-Using 20 flow-level features selected strictly on the training fold to prevent data leakage, we benchmark **Random Forest**, **XGBoost**, **LightGBM**, and a comparative **Hybrid (RF + XGBoost)** soft-voting ensemble baseline. We then diagnose cross-dataset distribution shift using two-sample **Kolmogorov-Smirnov (KS) tests**, **SHAP (`TreeExplainer`)**, **Unsupervised CORAL** domain adaptation (lambda = 1.0), and **probability threshold-calibration analysis**.
-
----
-
-## Repository Contents
-
-- `Team4_DDoS_CrossDataset_CORAL_SHAP_Final.ipynb` — Complete executed Google Colab notebook with all printed tables and figures preserved:
-  - **Cell 1:** Data loading, common-feature alignment, leak-free feature selection, scaling, source-only model training, Table 2 metrics, McNemar's tests, KS drift tests, and Figure 3 plots.
-  - **Cell 2:** SHAP `TreeExplainer` explainability analysis (Table 6, Figures 5-6) and Unsupervised CORAL domain adaptation (Table 5).
-  - **Cell 3:** Source-only vs. CORAL ROC-AUC and PR-AUC comparison plots (Figure 4).
-  - **Cell 4:** Top 20 Gini feature importance plot (Figure 2) and computational runtime / model-size benchmarks (Table 3).
-  - **Cell 5:** Full reproducibility audit (library versions, exact CSV filenames, raw label mappings, full McNemar's tests / Cohen's Kappa, KS medians, negative-duration check) and CORAL probability calibration / threshold-sweep diagnostics (Tables 5b-5c, Figures 7-8).
-- `requirements.txt` — Exact pinned Python dependencies (`Python 3.13.18`).
-- `README.md` — Project documentation, methodology, summary results, and reproduction instructions.
-
-*(Raw CSV datasets are not redistributed in this repository.)*
+> **Scope Note:** All findings are scoped to the evaluated splits, covered CIC CSV files, and 27-feature intersection. Reported inference timings reflect offline Google Colab CPU measurements and do not establish live SDN or line-rate deployment suitability.
 
 ---
 
-## Key Findings Summary
+## Datasets & Stratified Sampling
 
-| Evaluation Setting | Model | Accuracy | Recall | ROC-AUC | MCC | Notes |
-| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **CIC-DDoS2019** (Internal Test) | Hybrid (RF+XGB) | 99.05% | — | 0.9904 | 0.9769 | No significant gain over RF/XGB (McNemar p_adj = 1.000) |
-| **CSE-CIC-IDS2018** (Source-Only, `0.50`) | Hybrid (RF+XGB) | 52.01% | 0.0033 | 0.3680 | -0.2302 | Severe collapse under distribution shift |
-| **CICIDS2017** (Source-Only, `0.50`) | Hybrid (RF+XGB) | 54.63% | 0.1059 | 0.5402 | -0.0202 | RF outperformed Hybrid (McNemar p_adj = 7.43e-08) |
-| **CSE-CIC-IDS2018** (CORAL, `0.50`) | Hybrid (RF+XGB) | 59.59% | 0.0000 | **0.7239** | 0.0000 | Ranking improved; probabilities compressed to `0.0309-0.1451` |
-| **CSE-CIC-IDS2018** (CORAL, Youden's J `0.0713`) | Hybrid (RF+XGB) | 70.64% | 0.5197 | **0.7239** | — | Balanced operating point (`16.70%` FPR) |
-| **CICIDS2017** (CORAL, `0.50`) | Hybrid (RF+XGB) | — | — | **0.3504** | — | Negative transfer under linear covariance alignment |
+Non-DoS/DDoS attack classes are excluded prior to sampling so that binary class `0` strictly denotes benign traffic and class `1` strictly denotes DoS/DDoS traffic:
 
-### Diagnostic Highlights
-1. **Distribution Shift (KS Test):** Timing features shifted drastically across datasets (e.g., `Flow IAT Mean`: KS `0.6862` on 2018, `0.6497` on 2017; median `Flow Duration` shifts from `2.0 us` in 2019 `DrDoS_MSSQL` bursts to `2.10M us` in 2018 and `756k us` in 2017).
-2. **Explainability (SHAP):** On 2019, the XGBoost model learned to associate ultra-short inter-arrival times and flow durations with DDoS. When evaluated externally, those timing features pushed slower application-layer DoS flows heavily toward the **Benign** class (e.g., `Flow IAT Max` mean `|SHAP|` rose from `0.8561` on 2019 to `2.1120` on 2018 and `2.0491` on 2017).
-3. **Threshold Calibration:** CORAL improved ranking on 2018 (`ROC-AUC: 0.3680 -> 0.7239`), but collapsed XGBoost probabilities near zero, keeping the Hybrid soft-vote average below the default `0.50` threshold. Adjusting the threshold recovers partial detection with clear recall-FPR trade-offs.
+| Dataset | CSV Files Covered | Clean Total | Benign (`0`) | Attack (`1`) | Attack Families Covered |
+| :--- | :---: | ---: | ---: | ---: | :--- |
+| **CIC-DDoS2019** | 7 | 19,811 | 9,811 | 10,000 | 7 (`DrDoS_DNS`, `DrDoS_LDAP`, `DrDoS_MSSQL`, `DrDoS_NTP`, `DrDoS_NetBIOS`, `DrDoS_UDP`, `Syn`) |
+| **CSE-CIC-IDS2018** | 4 | 20,000 | 10,000 | 10,000 | 7 (`DDOS attack-HOIC`, `DoS attacks-Hulk`, `DoS attacks-SlowHTTPTest`, `DDoS attacks-LOIC-HTTP`, `DoS attacks-GoldenEye`, `DoS attacks-Slowloris`, `DDOS attack-LOIC-UDP`) |
+| **CICIDS2017** | 2 | 14,000 | 6,000 | 8,000 | 5 (`DoS GoldenEye`, `DoS Hulk`, `DoS Slowhttptest`, `DDoS`, `DoS slowloris`) |
 
----
+### Pre-Cleaning Data-Quality Audit
 
-## Datasets
+A uniform feature-validity policy removes rows containing `NaN`, `Inf`, negative `Flow Duration`, or negative inter-arrival time (IAT) values:
 
-All three datasets are publicly available from the **Canadian Institute for Cybersecurity (CIC)** and are expected in Google Drive under:
-- `/content/drive/MyDrive/Dataset_2019/` (**CIC-DDoS2019**)
-- `/content/drive/MyDrive/Dataset_2018/` (**CSE-CIC-IDS2018**)
-- `/content/drive/MyDrive/Dataset_2017/` (**CICIDS2017**)
-
-Each dataset is sampled to **20,000 rows** (`random_state = 42`):
-- **CIC-DDoS2019:** `80%` train (`16,000`) / `20%` internal test (`4,000`), ~29% benign / ~71% malicious.
-- **CSE-CIC-IDS2018:** `20,000` external test flows (`DoS attacks-GoldenEye`, `DoS attacks-Slowloris`, and `BENIGN`), ~60% benign / ~40% malicious.
-- **CICIDS2017:** `20,000` external test flows (`DoS Hulk`, `DoS slowloris`, `DoS Slowhttptest`, and `BENIGN`), ~57% benign / ~43% malicious.
-
-### Important Reproducibility Note
-`glob.glob()` is **intentionally kept unsorted** inside `load_and_clean()` to preserve the exact filesystem iteration order audited in **Table 1b** of the paper (where `DrDoS_MSSQL.csv` filled the malicious quota in CIC-DDoS2019). Changing `glob.glob()` to `sorted(glob.glob())` alters file loading order and will change the reported numerical results.
+| Dataset | Scanned Valid-Label Rows | NaN Rows | Inf Rows | Neg. Flow Duration | Neg. IAT Rows | Total Invalid | Invalid % |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **CIC-DDoS2019** | 11,799,688 | 0 | 0 | 0 | 0 | 0 | 0.0000% |
+| **CSE-CIC-IDS2018** | 4,945,724 | 0 | 0 | 0 | 0 | 0 | 0.0000% |
+| **CICIDS2017** | 918,437 | 0 | 0 | 23 | 853 | 853 | 0.0929% |
 
 ---
 
-## Environment Setup & Reproduction
+## Repository Structure
 
-### 1. Clone the repository
-```bash
-git clone https://github.com/Afrina-0121/DDoS-CrossDataset-Generalization.git
-cd DDoS-CrossDataset-Generalization
+```text
+DDoS-CrossDataset-Generalization/
+├── README.md
+├── .gitignore
+├── requirements.txt
+├── LICENSE
+├── DDoS_CrossDataset_Generalization.ipynb    # Complete reproducible Google Colab notebook
+└── figures/                                  # Publication-ready 300-DPI PNG figures
+    ├── Fig2_Top20_Gini.png
+    ├── Fig3_CM_ROC_PR_Hybrid.png
+    ├── Fig4_Bidirectional_Transfer.png
+    ├── Fig5_Source_vs_CORAL_AUC.png
+    ├── Fig6_CORAL_Reliability.png
+    ├── Fig7_CORAL_Threshold_Sweep.png
+    ├── Fig8_SHAP_Beeswarm_2019.png
+    └── Fig9_SHAP_Shift.png
 ```
 
-### 2. Install pinned dependencies
-```bash
-pip install -r requirements.txt
-```
-
-**Environment versions (`Python 3.13.18`):**
-- `numpy==2.4.6`, `pandas==2.2.3`, `scipy==1.16.3`, `statsmodels==0.15.0`
-- `scikit-learn==1.6.1`, `xgboost==3.4.1`, `lightgbm==4.6.0`
-- `shap==0.54.1`, `joblib==1.6.0`, `matplotlib==3.10.0`, `seaborn==0.13.2`
-
-### 3. Run the notebook
-Open `Team4_DDoS_CrossDataset_CORAL_SHAP_Final.ipynb` in **Google Colab**, ensure the three CIC dataset folders are placed at the Drive paths listed above, and execute Cells 1-5 in order. All outputs from the reported run are already preserved in the archived notebook for inspection without downloading raw CSVs.
+*Raw CIC CSV datasets and large intermediate `.joblib` cache files are excluded via `.gitignore` and stored in Google Drive during Colab execution.*
 
 ---
 
-## License & Citation
+## Notebook Pipeline
 
-This repository is released for academic and research reproducibility. If you use or reference this code or analysis, please cite:
+1. **Drive Mount & Dataset Inventory:** Mounts Google Drive and verifies CSV presence across `Dataset_2019`, `Dataset_2018`, and `Dataset_2017`.
+2. **Stratified Sampling & Data-Quality Audit:** Computes the 27-feature intersection, logs invalid/negative timing counts, generates stratified multi-attack pools (`random_state = 42`), and caches cleaned splits.
+3. **Source-Only Benchmarks & Transfer Diagnostics:** Trains RF, XGBoost, LightGBM, Hybrid (RF+XGB), and MLP on `CIC-DDoS2019` (80:20 stratified split: 15,848 train / 3,963 test); computes McNemar tests with effect sizes, per-attack subcategory breakdowns, raw/cleaned/99.9%-clipped sensitivity, offline CPU runtime, and the 3×3 bidirectional/forward-time transfer matrix.
+4. **Unsupervised CORAL & Three-Tier Threshold Audit:** Performs covariance alignment (λ = 1.0) with 99.9%-clipped covariance checks, computes calibration metrics (Brier, Log-Loss, 10-bin ECE), evaluates Tier 1 (Label-Free, including 2-GMM), Tier 2 (Source-Only), and Tier 3 (Post-Hoc Upper Bounds) operating points, and logs per-attack CORAL recovery.
+5. **KS Shift, TreeSHAP, Ablation, Perturbation & Figures:** Computes two-sample KS statistics (means and medians), XGBoost TreeSHAP attributions (N = 1,000/dataset, base log-odds 0.0189), timing-feature ablation, controlled quantile perturbation, and exports all 300-DPI figures.
 
-> Afrina M, Mamtha K, and Rishi Kesav A. *"Beyond High Accuracy: Cross-Dataset Generalisation and Domain Adaptation for Robust DDoS Attack Detection."* Department of Information Technology, Perunthalaivar Kamarajar Institute of Engineering and Technology, Karaikal, Puducherry, India.
+---
+
+## Summary of Key Findings
+
+- **In-Distribution vs. External Shift:** Hybrid (RF+XGB) achieves 97.15% accuracy (0.9845 ROC-AUC, 0.9437 MCC) internally on `CIC-DDoS2019`, but degrades externally to 58.51% accuracy (0.2858 recall, 0.6563 ROC-AUC, 0.2125 MCC) on `CSE-CIC-IDS2018` and 43.72% accuracy (0.0858 recall, 0.5242 ROC-AUC, -0.0146 MCC) on `CICIDS2017`. Standalone RF outperforms Hybrid on `CSE-CIC-IDS2018` by +7.39 pp (Cohen's g = -0.4404, Holm p = 4.35e-284), while MLP leads external ROC-AUC on 2018 (0.6787) but degrades on 2017 (0.3086).
+- **Forward-Time Asymmetry:** In the 3×3 transfer matrix, forward-time `CICIDS2017 → CIC-DDoS2019` reaches 80.59% accuracy (0.7766 recall, 0.6132 MCC), whereas `CSE-CIC-IDS2018 → CIC-DDoS2019` collapses to 41.20% accuracy (0.0051 recall, -0.2961 MCC).
+- **CORAL as a Mixed-Result Baseline:** Unsupervised CORAL improves `CICIDS2017` ranking (Hybrid ROC-AUC 0.5242 → 0.7105; PR-AUC 0.5631 → 0.7911), where the label-free 2-GMM threshold (0.1312) recovers 0.3635 recall at 0.0470 FPR (0.9116 precision, 0.3734 MCC). On `CSE-CIC-IDS2018`, CORAL induces negative transfer across all five models (Hybrid ROC-AUC 0.6563 → 0.5077).
+- **Timing-Feature Sensitivity:** `Flow IAT Mean` shows the largest KS divergence (0.4400 vs. 2018; 0.5573 vs. 2017) and largest external TreeSHAP increase (+0.6236 and +0.9204). Controlled quantile perturbation confirms partial sensitivity (-0.0720 and -0.2574 recall drops), while ablation shows timing shift acts alongside attack-family and infrastructure mismatch rather than as a sole cause.
+
+---
+
+## Reproduction
+
+1. Download the official CIC datasets (**CIC-DDoS2019**, **CSE-CIC-IDS2018**, and **CICIDS2017**) from the Canadian Institute for Cybersecurity and place the CSV folders in Google Drive under `Dataset_2019/`, `Dataset_2018/`, and `Dataset_2017/`.
+2. Open `DDoS_CrossDataset_Generalization.ipynb` in Google Colab (CPU runtime, Python 3.13; core packages: `numpy`, `pandas`, `scipy`, `scikit-learn`, `xgboost`, `lightgbm`, `shap`, `joblib`, `matplotlib`, `seaborn`).
+3. Run all cells sequentially to reproduce all tables, statistical tests, and 300-DPI figures.
